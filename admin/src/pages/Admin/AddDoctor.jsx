@@ -44,10 +44,6 @@ const AddDoctor = () => {
             formData.append('address', JSON.stringify({line1: address1, line2: address2}));
             formData.append('about', about);
 
-            // log formData values
-            for (let pair of formData.entries()) {
-                console.log(pair[0]+ ': ' + pair[1]);
-            }
 
             const{data} = await axios.post(`${backendUrl}/api/admin/add-doctor`, formData, {
                 headers: {
@@ -76,7 +72,7 @@ const AddDoctor = () => {
             }
         } catch (error) {
             // show backend response when available
-            console.error('Error adding doctor:', error?.response?.data || error.message || error)
+            console.error('Error adding doctor:', error?.response?.data || error.message)
             toast.error(error?.response?.data?.message || 'Failed to add doctor')
         }
     }

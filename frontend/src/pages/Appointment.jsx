@@ -72,7 +72,7 @@ const Appointment = () => {
             continue;
         }
 
-        let formattedTime = currentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        let formattedTime = currentDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
         let day = currentDate.getDate();
         let month = currentDate.getMonth() + 1;
@@ -81,7 +81,10 @@ const Appointment = () => {
         const slotDate = day + "_" + month + "_" + year;
         const slotTime = formattedTime;
 
-        const isSlotAvailable = slotsBooked[slotDate] && slotsBooked[slotDate].includes(slotTime) ? false : true;
+        const clock24 = String(currentDate.getHours()).padStart(2, '0') + ':' + String(currentDate.getMinutes()).padStart(2, '0');
+        const normalizeClock = value => value.replace(/\s+/g, '').toUpperCase().replace(/^0/, '');
+        const aliases = [slotTime, clock24].map(normalizeClock);
+        const isSlotAvailable = !(slotsBooked[slotDate] || []).some(value => aliases.includes(normalizeClock(value)));
 
         if (isSlotAvailable) {
           // add slot to array
@@ -147,8 +150,7 @@ const Appointment = () => {
         toast.error(data.message);
       }
     } catch (error) {
-      console.log(error);
-      toast.error(error.message);
+      toast.error(error.response?.data?.message || error.message);
     }
   }
 
@@ -193,7 +195,7 @@ const Appointment = () => {
               let slotDate = new Date();
               slotDate.setDate(slotDate.getDate() + index);
               return (
-              <div onClick={() => setSlotIndex(index)} className={`text-center py-6 min-w-20 rounded-full cursor-pointer transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-1 ${slotIndex === index ? 'bg-primary text-white shadow-primary/30 border-transparent' : 'bg-[var(--app-surface)] border border-[var(--app-ink)]/20 hover:border-primary/50'}`} key={index}>
+              <div onClick={() => { setSlotIndex(index); setSlotTime('') }} className={`text-center py-6 min-w-20 rounded-full cursor-pointer transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-1 ${slotIndex === index ? 'bg-primary text-white shadow-primary/30 border-transparent' : 'bg-[var(--app-surface)] border border-[var(--app-ink)]/20 hover:border-primary/50'}`} key={index}>
                 <p className='text-sm font-medium opacity-80'>{daysOfWeek[slotDate.getDay()]}</p>
                 <p className='text-xl font-bold mt-1'>{slotDate.getDate()}</p>
               </div>

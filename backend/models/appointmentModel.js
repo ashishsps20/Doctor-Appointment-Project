@@ -11,6 +11,7 @@ const appointmentSchema = new mongoose.Schema({
   userData: { type: Object, required: true },
   docData: { type: Object, required: true },
 
+  checkout: { orderId: String, currency: String, amount: Number, paymentId: String },
   amount: { type: Number, required: true },
   date: { type: Number, required: true }, // Timestamp when appointment was booked
 

@@ -3,7 +3,9 @@ import bcrypt from 'bcrypt'
 import { v2 as cloudinary } from 'cloudinary'
 import doctorModel from '../models/doctorModel.js'
 import appointmentModel from '../models/appointmentModel.js'
-import jwt from 'jsonwebtoken'
+import { issueToken } from '../middlewares/access.js'
+import { cancelAppointment } from './booking.js'
+import { invalidateDirectory } from '../config/directory.js'
 import userModel from '../models/userModel.js'
 
 
@@ -60,6 +62,7 @@ export const addDoctor = async (req, res) => {
 
         const newDoctor = new doctorModel(doctorData)
         await newDoctor.save()
+        await invalidateDirectory()
         res.status(200).json({ success: true, message: "Doctor added successfully" })
 
     } catch (error) {
@@ -84,7 +87,7 @@ export const loginAdmin = async (req, res) => {
             return res.status(401).json({ success: false, message: "Invalid email or password" })
         }
 
-        const atoken = jwt.sign( email+password , process.env.JWT_SECRET)
+        const atoken = issueToken('admin', 'admin')
         res.status(200).json({ success: true, message: "Admin logged in successfully",    atoken: atoken })
 
     } catch (error) {
@@ -116,38 +119,8 @@ export const appointmentsAdmin = async(req,res) => {
 }
 
 // Api for appoinment cancellation by admin
-export const appointmentCancel = async (req, res) => {
-    try {
-        const { appointmentId } = req.body;
-        const appointmentData = await appointmentModel.findById(appointmentId);
+export { cancelAppointment as appointmentCancel }
 
-    
-        // if patient already cancelled then return success true with message already cancelled
-        if(appointmentData.cancelled){
-            return res.json({success: true, message: 'Appointment already cancelled'})
-        }
-
-        await appointmentModel.findByIdAndUpdate(appointmentId, {cancelled: true})
-
-        //free the slot in doctor model
-        const {docId,slotDate,slotTime} = appointmentData;
-
-        const doctorData = await doctorModel.findById(docId);
-        let slots_booked = doctorData.slots_booked;
-
-        // Remove the cancelled slot from doctor's booked slots
-        if(slots_booked[slotDate]){
-            slots_booked[slotDate] = slots_booked[slotDate].filter(slot => slot !== slotTime);
-            await doctorModel.findByIdAndUpdate(docId,{slots_booked})
-        }
-
-        res.json({success: true, message: 'Appointment Cancelled'})
-    } catch (error) {
-        console.log(error);      
-        res.json({ success: false, message: error.message });
-    }
-}
-// API to get dashboard data for admin panel
 export const adminDashboard = async(req,res) => {
 
     try {

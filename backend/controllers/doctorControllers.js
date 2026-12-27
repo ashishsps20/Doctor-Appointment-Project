@@ -3,7 +3,9 @@ import mongoose from 'mongoose'
 import doctorModel from '../models/doctorModel.js'
 import appointmentModel from '../models/appointmentModel.js'
 import bcrypt from 'bcrypt'
-import jwt from 'jsonwebtoken'
+import { issueToken } from '../middlewares/access.js'
+import { cancelAppointment } from './booking.js'
+import { invalidateDirectory } from '../config/directory.js'
 
 export const changeAvailability = async (req, res) => {
     try {
@@ -22,7 +24,7 @@ export const changeAvailability = async (req, res) => {
         await doctorModel.findByIdAndUpdate(docId, { available: !docData.available })
         // 🌟 2. CACHE INVALIDATION (THE FIX) 🌟
         // Purani list Redis se delete kar do. Agli baar 'doctorsList' API khud naya data laakar Redis mein daal degi.
-        await redisClient.del('all_doctors');
+        await invalidateDirectory()
         
         res.status(200).json({ success: true, message: "Doctor availability changed successfully" })
     }
@@ -34,21 +36,22 @@ export const changeAvailability = async (req, res) => {
 
 export const doctorsList = async (req, res) => {
     try {
-        // 🌟 1. Pehle Redis (Cache) mein check karo
-        const cachedDoctors = await redisClient.get('all_doctors');
-
-        if (cachedDoctors) {
-            console.log("⚡ Serving from Redis Cache! (Fast)");
-            // Redis hamesha string save karta hai, isliye parse karna padega
-            return res.json({ success: true, doctors: JSON.parse(cachedDoctors) }); 
+        if (redisClient.isReady) {
+            try {
+                const cached = await redisClient.get('all_doctors')
+                if (cached) return res.json({ success: true, doctors: JSON.parse(cached) })
+            } catch {
+                console.warn('Doctor directory cache read failed')
+            }
         }
-
-        // 🌟 2. Agar Redis khali hai, toh MongoDB (Database) ke paas jao
-        console.log("🐌 Serving from MongoDB Database! (Slow)");
-        const doctors = await doctorModel.find().select(['-password', '-email']).sort({ date: -1 })
-
-        // 🌟 3. Agli baar ke liye Redis mein save kar do (Expire in 3600 seconds = 1 Hour)
-        await redisClient.setEx('all_doctors', 3600, JSON.stringify(doctors));
+        const doctors = await doctorModel.find().select('-password -email').sort({ date: -1 })
+        if (redisClient.isReady) {
+            try {
+                await redisClient.setEx('all_doctors', 3600, JSON.stringify(doctors))
+            } catch {
+                console.warn('Doctor directory cache write failed')
+            }
+        }
         res.status(200).json({ success: true, doctors })
     } catch (error) {
         console.error('Get doctors list error:', error?.message || error)
@@ -61,7 +64,8 @@ export const loginDoctor = async (req, res) => {
 
     try {
 
-        const { email, password } = req.body
+        const { email, password } = req.body || {}
+        if (typeof email !== 'string' || typeof password !== 'string') return res.status(400).json({ success: false, message: 'Invalid login details' })
         const doctor = await doctorModel.findOne({ email })
 
         if (!doctor) {
@@ -70,7 +74,7 @@ export const loginDoctor = async (req, res) => {
 
         const isMatch = await bcrypt.compare(password, doctor.password)
         if (isMatch) {
-            const token = jwt.sign({ id: doctor._id }, process.env.JWT_SECRET)
+            const token = issueToken(doctor._id, 'doctor')
             res.json({ success: true, token })
         } else {
             res.json({ success: false, message: 'Invalid credentials' })
@@ -85,7 +89,7 @@ export const loginDoctor = async (req, res) => {
 // API to get doctor appointments for doctor panel
 export const appointmentsDoctor = async (req, res) => {
     try {
-        const { docId } = req.body
+        const docId = req.identity.id
         const appointments = await appointmentModel.find({ docId })
         res.json({ success: true, appointments })
 
@@ -98,12 +102,14 @@ export const appointmentsDoctor = async (req, res) => {
 // API to mark appointment as completed for doctor panel
 export const appointmentComplete = async (req, res) => {
     try {
-        const { docId, appointmentId } = req.body
-
-        const appointmentData = await appointmentModel.findById(appointmentId)
-
-        if (appointmentData && appointmentData.docId === docId) {
-            await appointmentModel.findByIdAndUpdate(appointmentId, { isCompleted: true })
+        if (!mongoose.isObjectIdOrHexString(req.body?.appointmentId)) {
+            return res.status(400).json({ success: false, message: 'Invalid appointment' })
+        }
+        const updated = await appointmentModel.findOneAndUpdate(
+            { _id: req.body.appointmentId, docId: req.identity.id, cancelled: false },
+            { isCompleted: true }
+        )
+        if (updated) {
             return res.json({ success: true, message: 'Appointment Completed' })
         } else {
             return res.json({ success: false, message: 'Mark failed' })
@@ -116,50 +122,22 @@ export const appointmentComplete = async (req, res) => {
 }
 
 // API to Cancel appointment for doctor panel
-export const appointmentCancel = async (req, res) => {
-    try {
-        const { docId, appointmentId } = req.body
+export { cancelAppointment as appointmentCancel }
 
-        const appointmentData = await appointmentModel.findById(appointmentId)
-
-        if (appointmentData && appointmentData.docId === docId) {
-            await appointmentModel.findByIdAndUpdate(appointmentId, { cancelled: true })
-            return res.json({ success: true, message: 'Appointment Cancelled' })
-        } else {
-            return res.json({ success: false, message: 'Cancellation failed' })
-        }
-
-    } catch (error) {
-        console.error(error?.message || error)
-        res.json({ success: false, message: error.message })
-    }
-}
-
-
-// API to get dashBoard data for doctor panel
 export const doctorDashboard = async (req, res) => {
 
     try {
-        const { docId } = req.body
+        const docId = req.identity.id
 
         const appointments = await appointmentModel.find({ docId })
 
-        let earnings = 0;
-        appointments.map((item) => {
-            if (item.isCompleted || item.payment) {
-                earnings += item.amount
-            }
-        })
-        let patients = []
-        appointments.map((item) => {
-            if (!patients.includes(item.UserId)) {
-                patients.push(item.UserId)
-            }
-        })
+        const earnings = appointments.reduce((sum, item) =>
+            item.payment && item.checkout?.paymentId ? sum + item.amount : sum, 0)
+        const patients = new Set(appointments.map(item => item.userId))
         const dashData = {
             earnings,
             appointments: appointments.length,
-            patients: patients.length,
+            patients: patients.size,
             latestAppointments: appointments.reverse().slice(0, 5)
         }
 
@@ -175,7 +153,7 @@ export const doctorDashboard = async (req, res) => {
 export const doctorProfile = async (req, res) => {
     try {
 
-        const { docId } = req.body
+        const docId = req.identity.id
         const profileData = await doctorModel.findById(docId).select('-password')
         res.json({ success: true, profileData })
 
@@ -190,9 +168,11 @@ export const updateDoctorProfile = async (req, res) => {
 
     try {
 
-        const { docId, fee, address, available } = req.body
+        const docId = req.identity.id
+        const { fee, address, available } = req.body
 
         await doctorModel.findByIdAndUpdate(docId, { fee, address, available })
+        await invalidateDirectory()
         res.json({ success: true, message: 'Profile updated successfully' })
 
     } catch (error) {

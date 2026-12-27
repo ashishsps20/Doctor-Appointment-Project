@@ -38,7 +38,6 @@ const Login = () => {
                 if (data?.success && token) {
                     localStorage.setItem('dToken', token);
                     setDToken(token);
-                    console.log(data.token);
                     toast.success(data.message || 'Admin logged in successfully');
                 }
                 else {

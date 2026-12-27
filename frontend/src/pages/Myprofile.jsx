@@ -38,7 +38,7 @@ const MyProfile = () => {
             }
         } catch (error) {
             toast.error('Failed to update profile');
-            console.error('Failed to update profile', error);
+            console.error('Failed to update profile', error.message);
         }
     }
 

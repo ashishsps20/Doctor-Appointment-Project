@@ -27,10 +27,8 @@ const MyAppointments = () => {
 
       if (data.success) {
         setAppointments(data.appointments.reverse());
-        console.log(data.appointments);
       }
     } catch (error) {
-      console.log(error);
       toast.error(error.message);
     }
   }
@@ -48,7 +46,6 @@ const MyAppointments = () => {
       }
 
     } catch (error) {
-      console.log(error);
       toast.error(error.message);
     }
   }
@@ -73,11 +70,9 @@ const MyAppointments = () => {
             getUserAppointments();
             navigate('/my-appointments');
           }else{
-            console.log(error);
             toast.error(data.message);
           }
         }catch(error){
-          console.log(error);
           toast.error(error.message);
         }
       }
@@ -97,7 +92,6 @@ const MyAppointments = () => {
       }
 
     } catch (error) {
-      console.log(error);
       toast.error(error.message);
     }
   }
@@ -127,7 +121,7 @@ const MyAppointments = () => {
             </div>
             <div></div>
             <div className='flex flex-col gap-2 justify-end'>
-              {!item.cancelled && item.payment && !item.isCompleted && <button disabled className='text-sm text-center sm:min-w-48 py-2 border rounded cursor-not-allowed bg-green-600 text-white'> Paid</button>}
+              {!item.cancelled && item.payment && !item.isCompleted && <button disabled className='text-sm text-center sm:min-w-48 py-2 border rounded cursor-not-allowed bg-green-600 text-white'> {item.checkout?.paymentId ? 'Paid' : 'Payment under review'}</button>}
               {!item.cancelled && !item.payment && !item.isCompleted && <button onClick={() => appointmentRazorpay(item._id)} className='text-sm text-ink text-center sm:min-w-48 py-2 border border-gray-400/30 rounded cursor-pointer hover:bg-primary hover:text-white transition-all duration-300'> Pay Online </button>}
               {!item.cancelled && !item.isCompleted && <button onClick={() => cancelAppointment(item._id)} className='text-sm text-ink text-center sm:min-w-48 py-2 border border-gray-400/30 rounded cursor-pointer hover:bg-red-600 hover:text-white transition-all duration-300'> Cancel Appointment</button>}
               {item.cancelled && !item.isCompleted && <button disabled className='text-sm text-center sm:min-w-48 py-2 border rounded cursor-not-allowed bg-red-600 text-white'> Appointment Cancelled </button>}

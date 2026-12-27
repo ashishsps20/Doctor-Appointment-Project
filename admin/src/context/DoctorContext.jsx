@@ -20,12 +20,11 @@ const DoctorContextProvider = (props) => {
             const { data } = await axios.get(`${backendUrl}/api/doctor/appointments`, { headers: { dToken } })
             if (data.success) {
                 setAppointments(data.appointments)
-                console.log(data.appointments)
             } else {
                 toast.error(data.message)
             }
         } catch (error) {
-            console.error(error)
+            console.error(error.message)
             toast.error(error.message || 'Failed to fetch appointments')
         }
     }
@@ -42,7 +41,7 @@ const DoctorContextProvider = (props) => {
                 toast.error(data.message)
             }
         } catch (error) {
-            console.error(error)
+            console.error(error.message)
             toast.error(error.message || 'Failed to complete appointment')
         }
     }
@@ -59,7 +58,7 @@ const DoctorContextProvider = (props) => {
                 toast.error(data.message)
             }
         } catch (error) {
-            console.error(error)
+            console.error(error.message)
             toast.error(error.message || 'Failed to cancel appointment')
         }
     }
@@ -71,13 +70,12 @@ const DoctorContextProvider = (props) => {
             const { data } = await axios.get(`${backendUrl}/api/doctor/dashboard`, { headers: { dToken } })
             if (data.success) {
                 setDashData(data.dashData)
-                console.log(data.dashData)
             }else{
                 toast.error(data.message)
             }
 
         } catch(error){
-            console.error(error)
+            console.error(error.message)
             toast.error(error.message || 'Failed to get dashData')
         }
 
@@ -89,13 +87,12 @@ const DoctorContextProvider = (props) => {
             const { data } = await axios.get(`${backendUrl}/api/doctor/profile`, { headers: { dToken } })
             if (data.success) {
                 setProfileData(data.profileData)
-                console.log(data.profileData)
             }else{
                 toast.error(data.message)
             }
 
         } catch(error){
-            console.error(error)
+            console.error(error.message)
             toast.error(error.message || 'Failed to get Profile data')
         }
     }

@@ -33,7 +33,6 @@ const DoctorProfile = () => {
       }
 
     } catch(error){
-      console.log(error)
       toast.error(error.message || 'Failed to update profile')
     }
   }

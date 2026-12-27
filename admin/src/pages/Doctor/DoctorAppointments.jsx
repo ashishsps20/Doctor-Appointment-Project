@@ -40,7 +40,7 @@ const DoctorAppointments = () => {
               </div>
               <div>
                 <p className='text-xs inline border border-primary px-2 rounded-full text-primary'>
-                  {item.payment ? 'Online' : 'Cash'}
+                  {item.checkout?.paymentId ? 'Paid online' : item.payment ? 'Payment under review' : 'Payment pending'}
                 </p>
               </div>
               <p className='max-sm:hidden'>{calculateAge(item.userData.dob)}</p>
