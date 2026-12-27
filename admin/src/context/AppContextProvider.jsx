@@ -1,5 +1,5 @@
-import { createContext, useState } from 'react'
-export const AppContext = createContext()
+import { useState } from 'react'
+import { AppContext } from './AppContext.js'
 
 const AppContextProvider = (props) => {
 

@@ -55,7 +55,7 @@ const Chatbot = () => {
             if (data.success) {
                 setMessages(prev => [...prev, { role: 'model', parts: [{ text: data.reply }] }]);
             }
-        } catch (error) {
+        } catch {
             setMessages(prev => [...prev, { role: 'model', parts: [{ text: "Sorry, I lost connection to the hospital server." }] }]);
         }
         setLoading(false);
@@ -124,7 +124,7 @@ const Chatbot = () => {
                                         <ReactMarkdown
                                             components={{
                                                 // 🌟 'a' tag (links) ko customize kar rahe hain
-                                                a: ({ node, ...props }) => (
+                                                a: (props) => (
                                                     <a
                                                         href={props.href}
                                                         onClick={(e) => handleDoctorClick(e, props.href)}

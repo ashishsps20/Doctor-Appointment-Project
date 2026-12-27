@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { createContext } from 'react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 
-export const DoctorContext = createContext()
+import { DoctorContext } from './DoctorContext.js'
 
 const DoctorContextProvider = (props) => {
 

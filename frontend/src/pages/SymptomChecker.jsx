@@ -15,7 +15,7 @@ const SymptomChecker = () => {
         "Severe Headache", "Dizziness", "Memory Loss",
         "Irregular Periods", "Child Fever"
     ];
-    const { userData, setUserData, token, backendURL, loadUserProfileData } = useContext(AppContext);
+    const { backendURL } = useContext(AppContext);
 
     const navigate = useNavigate();
 
@@ -51,7 +51,7 @@ const SymptomChecker = () => {
             } else {
                 toast.error(data.message || "Failed to get prediction");
             }
-        } catch (error) {
+        } catch {
             toast.error("Server Error. Please try again later.");
         }
         setLoading(false);

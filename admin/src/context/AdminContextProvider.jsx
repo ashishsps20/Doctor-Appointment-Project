@@ -1,8 +1,7 @@
 import axios from 'axios';
 import { useState } from 'react';
-import { createContext } from 'react'
 import { toast } from 'react-toastify';
-export const AdminContext = createContext()
+import { AdminContext } from './AdminContext.js'
 
 const AdminContextProvider = (props) => {
     const [aToken, setAToken] = useState(localStorage.getItem('aToken') || null);

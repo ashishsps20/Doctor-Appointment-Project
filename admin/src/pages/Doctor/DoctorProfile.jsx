@@ -1,4 +1,3 @@
-import React from 'react'
 import { DoctorContext } from '../../context/DoctorContext'
 import { useContext, useEffect } from 'react'
 import { AppContext } from '../../context/AppContext'

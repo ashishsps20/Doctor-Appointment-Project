@@ -1,10 +1,11 @@
 import React from 'react'
 import { useContext } from 'react';
-import { assets } from '../assets/assets_frontend/assets'
+import { useNavigate } from 'react-router-dom'
 import FullLogo from './FullLogo'
 import { AppContext } from '../context/AppContext';
 
 const Footer = () => {
+    const navigate = useNavigate();
     const {darkMode} = useContext(AppContext);
     return (
         <div className='md:mx-10'>

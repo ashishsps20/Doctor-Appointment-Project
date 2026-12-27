@@ -3,9 +3,9 @@ import './index.css'
 import App from './App.jsx'
 import { BrowserRouter } from 'react-router-dom'
 import axios from 'axios'
-import AdminContextProvider from './context/AdminContext.jsx'
-import AppContextProvider from './context/AppContext.jsx'
-import DoctorContextProvider from './context/DoctorContext.jsx'
+import AdminContextProvider from './context/AdminContextProvider.jsx'
+import AppContextProvider from './context/AppContextProvider.jsx'
+import DoctorContextProvider from './context/DoctorContextProvider.jsx'
 
 // Expired or retired credentials require a fresh login until refresh sessions ship.
 axios.interceptors.response.use(response => response, error => {

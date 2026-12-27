@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info:
+  title: Doctor Appointment API
+  version: 0.2.0
+  description: Endpoints introduced in P02. Existing application routes are listed in the repository README.
+paths:
+  /health:
+    get:
+      summary: Check API readiness and MongoDB connectivity
+      responses:
+        '200':
+          description: MongoDB is connected.
+          content:
+            application/json:
+              schema: { type: object, required: [ready], properties: { ready: { type: boolean, enum: [true] } } }
+        '503':
+          description: MongoDB is disconnected.
+          content:
+            application/json:
+              schema: { type: object, required: [ready], properties: { ready: { type: boolean, enum: [false] } } }
+  /api/ai/predict-specialist:
+    post:
+      responses:
+        '503': { description: Gemini credentials are missing. }
+        '200': { description: Prediction result. }
+  /api/chat/ask:
+    post:
+      responses:
+        '503': { description: Gemini credentials are missing. }
+        '200': { description: Chat result. }

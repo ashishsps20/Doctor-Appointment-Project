@@ -5,11 +5,11 @@
 | Field | Current value |
 | --- | --- |
 | Last updated | 2026-12-27 |
-| Completed | P00 and P01 implementation and regression checks |
-| Active implementation | None. P01 changes are local and ready for review. |
-| Next task | **P02.1** — pin the supported runtime and document local configuration |
-| Blockers | None for P02.1. Both existing frontend lint suites need cleanup before enforcing a green CI gate. |
-| Last verification | Nine backend integration tests passed against disposable MongoDB. Both production builds passed. See the P01 log for lint and release details. |
+| Completed | P00, P01, P02.1, P02.2 Docker configuration and P02.3 CI configuration and local checks |
+| Active implementation | P02.4 exit verification |
+| Next task | **P02.4** — record the Docker and GitHub Actions results for this revision. |
+| Blockers | Docker Engine/Compose and a WSL distribution are unavailable on this host. The workflow has not run on GitHub. |
+| Last verification | Clean source snapshot on Node 22.14.0. Three npm ci installs, two UI builds, zero lint errors, nine backend tests and native booking persistence passed. See P02 verification. |
 
 ### How to resume and record progress
 
@@ -151,10 +151,103 @@ Run `npm test` in `backend/` for the P01 suite. The first run downloads a MongoD
 
 ## P02 · Reproducible development and continuous integration
 
-- [ ] **P02.1** Pin a supported Node release compatible with both Vite versions. Provide sample environment variable names, startup validation and an isolated local data set. Keep runtime credentials outside source control.
-- [ ] **P02.2** Add Docker images and Compose for the API, both UIs, MySQL, MongoDB and Redis. Use a local MongoDB replica set for transaction tests. Add queue Redis and the worker when P07 lands.
-- [ ] **P02.3** Run package-level clean installs, lint, tests and builds in GitHub Actions. Test the API against disposable data stores. Keep external calls mocked. Track new API contracts in OpenAPI as endpoints change.
-- [ ] **P02.4 · Exit** Start from a clean checkout, complete a synthetic patient booking and view it as the doctor. Verify a failing regression test blocks the CI build.
+- [x] **P02.1** Pin a supported Node release compatible with both Vite versions. Provide sample environment variable names, startup validation and an isolated local data set. Keep runtime credentials outside source control.
+- [x] **P02.2** Add Dockerfiles for the API and both UIs. Define the MongoDB replica set, Redis, optional MySQL, health checks and volumes in Compose. Queue Redis and the worker are scheduled for P07.
+- [x] **P02.3** Configure GitHub Actions for clean installs, UI lint and builds, isolated backend tests and the Compose smoke test. Verify the package commands locally and document the new API contracts in OpenAPI.
+- [ ] **P02.4 · Exit** Verify the phase end to end.
+  - [x] From a clean source snapshot, book as a synthetic patient, view the appointment as the doctor and verify it survives an API restart.
+  - [x] Verify locally that the CI test command returns exit code 1 for a deliberate failure and passes all nine real tests after removing the probe.
+  - [ ] Record a GitHub Actions run that builds the images, starts healthy services, checks both UI routes and verifies the booking survives container recreation.
+  - [ ] Confirm on a hosted run that a failing regression blocks the dependent Compose job.
+
+### P02 verification
+
+Clean source snapshot of revision `8db52d4` with P02 changes and no existing packages or environment files. All three package-level clean installs passed. Both production builds passed. Patient lint reported eight warnings and staff lint six, with zero errors. An intentional failing assertion returned exit code 1 through the CI test command. After removing the probe, all nine real backend tests passed.
+
+The native smoke check verified missing configuration, two seed runs, patient and doctor login, booking visibility and persistence across an API restart using a disposable MongoDB replica set. Redis was unavailable for this run. The Compose, workflow and OpenAPI YAML files parsed locally. The image builds, Redis, optional MySQL, UI deep links, volume persistence after container recreation and hosted Actions execution still require the Compose CI job. Keep the corresponding tasks open until that evidence is available.
+
+### P02 file changes
+
+```mermaid
+flowchart TB
+    subgraph G0["Setup and automation"]
+        direction TB
+        F1[".github/workflows/ci.yml<br/>Check packages and exercise the Compose stack after checkout."]
+        F2[".gitignore<br/>Exclude generated local credentials."]
+        F3[".nvmrc<br/>Pin the local and CI Node version."]
+        F4["IMPLEMENTATION_PLAN.md<br/>Record P02 verification and remaining runner checks."]
+        F5["README.md<br/>Document setup, fixtures, persistence and checks."]
+        F6["compose.yaml<br/>Define the replica set, cache, optional MySQL, API, UIs and persistent volumes."]
+        F7["docs/openapi.yaml<br/>Describe readiness and the AI responses for missing configuration."]
+        F8["scripts/init-local.mjs<br/>Generate local credentials once without overwriting existing settings."]
+        F1 ~~~ F2 ~~~ F3 ~~~ F4 ~~~ F5 ~~~ F6 ~~~ F7 ~~~ F8
+    end
+    subgraph G1["admin"]
+        direction TB
+        F9["admin/.dockerignore<br/>Exclude local credentials, dependencies and build output from image contexts."]
+        F10["admin/.env.example<br/>List configuration for this package."]
+        F11["admin/Dockerfile<br/>Build and serve the Vite app with SPA routing."]
+        F12["admin/package-lock.json<br/>Record the runtime constraint in the lockfile."]
+        F13["admin/package.json<br/>Declare the Node version."]
+        F14["admin/src/App.jsx<br/>Remove unused React imports."]
+        F15["admin/src/components/FullLogo.jsx<br/>Remove unused React imports."]
+        F16["admin/src/components/Logo.jsx<br/>Remove unused React imports."]
+        F17["admin/src/components/Navbar.jsx<br/>Remove unused React imports and the unused assets import."]
+        F18["admin/src/components/Sidebar.jsx<br/>Remove unused React imports."]
+        F19["admin/src/context/AdminContext.js<br/>Export the context for component consumers."]
+        F20["admin/src/context/AdminContext.jsx<br/>Move the provider into its own module."]
+        F21["admin/src/context/AdminContextProvider.jsx<br/>Export the provider component separately."]
+        F22["admin/src/context/AppContext.js<br/>Export the context for component consumers."]
+        F23["admin/src/context/AppContext.jsx<br/>Move the provider into its own module."]
+        F24["admin/src/context/AppContextProvider.jsx<br/>Export the provider component separately."]
+        F25["admin/src/context/DoctorContext.js<br/>Export the context for component consumers."]
+        F26["admin/src/context/DoctorContext.jsx<br/>Move the provider into its own module."]
+        F27["admin/src/context/DoctorContextProvider.jsx<br/>Export the provider component separately."]
+        F28["admin/src/main.jsx<br/>Import the relocated context providers."]
+        F29["admin/src/pages/Admin/AddDoctor.jsx<br/>Remove unused React imports."]
+        F30["admin/src/pages/Admin/AllApointments.jsx<br/>Remove unused React imports."]
+        F31["admin/src/pages/Admin/Dashboard.jsx<br/>Remove unused React imports."]
+        F32["admin/src/pages/Admin/DoctorsList.jsx<br/>Remove unused React imports."]
+        F33["admin/src/pages/Doctor/DoctorAppointments.jsx<br/>Remove unused React imports."]
+        F34["admin/src/pages/Doctor/DoctorDashboard.jsx<br/>Remove unused React imports and the unused state setter."]
+        F35["admin/src/pages/Doctor/DoctorProfile.jsx<br/>Remove unused React imports."]
+        F36["admin/src/pages/Login.jsx<br/>Remove unused React imports."]
+        F9 ~~~ F10 ~~~ F11 ~~~ F12 ~~~ F13 ~~~ F14 ~~~ F15 ~~~ F16 ~~~ F17 ~~~ F18 ~~~ F19 ~~~ F20 ~~~ F21 ~~~ F22 ~~~ F23 ~~~ F24 ~~~ F25 ~~~ F26 ~~~ F27 ~~~ F28 ~~~ F29 ~~~ F30 ~~~ F31 ~~~ F32 ~~~ F33 ~~~ F34 ~~~ F35 ~~~ F36
+    end
+    subgraph G2["backend"]
+        direction TB
+        F37["backend/.dockerignore<br/>Exclude local credentials, dependencies and build output from image contexts."]
+        F38["backend/.env.example<br/>List configuration for this package."]
+        F39["backend/Dockerfile<br/>Build the API runtime image."]
+        F40["backend/config/environment.js<br/>Check required settings and validate the port."]
+        F41["backend/config/gemini.js<br/>Allow the API to start without a Gemini key."]
+        F42["backend/config/mongoose.js<br/>Preserve URI options and select the configured database."]
+        F43["backend/config/redis.js<br/>Connect explicitly during startup."]
+        F44["backend/controllers/aiController.js<br/>Return 503 when the optional AI provider is unconfigured."]
+        F45["backend/controllers/chatbotController.js<br/>Return 503 for chat when Gemini is unconfigured."]
+        F46["backend/package-lock.json<br/>Record the runtime constraint in the lockfile."]
+        F47["backend/package.json<br/>Declare the runtime and local fixture script."]
+        F48["backend/scripts/seed-local.js<br/>Seed synthetic accounts in the isolated local database."]
+        F49["backend/scripts/smoke-booking.js<br/>Book as a patient and verify the doctor can see the booking after restart."]
+        F50["backend/server.js<br/>Validate settings, await the database, use system DNS and expose readiness."]
+        F37 ~~~ F38 ~~~ F39 ~~~ F40 ~~~ F41 ~~~ F42 ~~~ F43 ~~~ F44 ~~~ F45 ~~~ F46 ~~~ F47 ~~~ F48 ~~~ F49 ~~~ F50
+    end
+    subgraph G3["frontend"]
+        direction TB
+        F51["frontend/.dockerignore<br/>Exclude local credentials, dependencies and build output from image contexts."]
+        F52["frontend/.env.example<br/>List configuration for this package."]
+        F53["frontend/Dockerfile<br/>Build and serve the Vite app with SPA routing."]
+        F54["frontend/package-lock.json<br/>Record the runtime constraint in the lockfile."]
+        F55["frontend/package.json<br/>Declare the Node version."]
+        F56["frontend/src/components/Chatbot.jsx<br/>Remove unused catch and Markdown renderer arguments."]
+        F57["frontend/src/components/Footer.jsx<br/>Wire footer navigation to React Router."]
+        F58["frontend/src/components/RealatedDoctors.jsx<br/>Remove the unused list index."]
+        F59["frontend/src/components/TopDoctors.jsx<br/>Remove the unused list index."]
+        F60["frontend/src/pages/Doctor.jsx<br/>Remove the unused list index."]
+        F61["frontend/src/pages/SymptomChecker.jsx<br/>Remove unused state and catch arguments."]
+        F51 ~~~ F52 ~~~ F53 ~~~ F54 ~~~ F55 ~~~ F56 ~~~ F57 ~~~ F58 ~~~ F59 ~~~ F60 ~~~ F61
+    end
+```
 
 ## P03 · Model and migrate the core data
 
@@ -242,3 +335,4 @@ Append one row per work session. Include a commit or PR reference when available
 | --- | --- | --- | --- |
 | 2026-12-27 | P00.1–P00.2 | Reviewed tracked source at `e6483f5`, counted 26 route registrations, checked package scripts and recorded the user's confirmed database split. | P01.1 when implementation begins |
 | 2026-12-27 | P01.1–P01.5 | Node 22.14.0, npm 10.9.2. Baseline code inspection identified payment and role defects. Post-fix `npm test` in backend passed 9 tests using Vitest, Supertest and a disposable MongoDB 7.0.24 replica set. Both `npm run build` commands passed. Before/after `npm run lint`: patient 13/12 errors and 8/8 warnings, staff 18/18 errors and 6/6 warnings. Provider interactions mocked. | P02.1. Review legacy payments, dependency audit findings and the P01 rollout notes before deployment. |
+| 2026-12-27 | P02.1–P02.4 | Clean installs, frontend builds and lint, nine backend regressions, deliberate failure check and native booking/restart smoke passed. Dockerfiles and CI are ready for runner verification. | Verify container startup, persistence and the hosted workflow before closing P02. |

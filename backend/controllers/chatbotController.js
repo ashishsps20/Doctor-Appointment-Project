@@ -3,6 +3,7 @@ import doctorModel from '../models/doctorModel.js';
 
 
 export const handleChat = async (req, res) => {
+    if (!ai) return res.status(503).json({ success: false, message: 'AI service is not configured' })
     try {
         const { message } = req.body;
 

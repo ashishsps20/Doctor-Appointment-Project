@@ -1,10 +1,9 @@
-import dns from 'node:dns';
-dns.setServers(['8.8.8.8', '8.8.4.4']);
-
 import express from 'express'
 import cors from 'cors'
 import 'dotenv/config'
-import './config/redis.js'; // Redis connection ko initialize karne ke liye
+import { connectRedis } from './config/redis.js'
+import { validateEnvironment } from './config/environment.js'
+import mongoose from 'mongoose'
 import connectDB from './config/mongoose.js'
 import connectCloudinary from './config/cloudinary.js'
 import adminRouter from './routes/adminRoute.js'
@@ -17,9 +16,10 @@ import chatbotRouter from './routes/chatbotRoute.js' // (new feature added in th
 
 //  app configuration
 const app = express();
-const port = process.env.port || 4000
-connectDB();
-connectCloudinary();
+const port = validateEnvironment(process.env)
+await connectDB()
+void connectRedis()
+await connectCloudinary()
 
 // middlewares
 app.use(express.json());
@@ -36,6 +36,8 @@ app.use('/api/chat', chatbotRouter) // (new feature added in the project)
 app.get('/',(req,res)=>{
     res.status(200).json({ success: true, message: "API working" })
 })
-app.listen(port,()=>{
-     console.log("Server started at http://localhost:4000");
+app.get('/health', (req, res) => {
+    const ready = mongoose.connection.readyState === 1
+    res.status(ready ? 200 : 503).json({ ready })
 })
+app.listen(port, () => console.log('API listening on port', port))

@@ -3,8 +3,8 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const ai = new GoogleGenAI({ 
+const ai = process.env.CHATBOT_API_KEY ? new GoogleGenAI({
     apiKey: process.env.CHATBOT_API_KEY 
-});
+}) : null;
 
 export { ai };

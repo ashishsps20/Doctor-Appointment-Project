@@ -9,7 +9,7 @@ const redisClient = createClient({
 redisClient.on('error', (err) => console.log('❌ Redis Client Error:', err));
 redisClient.on('connect', () => console.log('✅ Upstash Redis Connected Successfully! 🚀'));
 
-const connectRedis = async () => {
+export const connectRedis = async () => {
     try {
         await redisClient.connect();
     } catch (error) {
@@ -17,6 +17,5 @@ const connectRedis = async () => {
     }
 };
 
-connectRedis();
 
 export default redisClient;

@@ -264,101 +264,29 @@ Content-Type: application/json
 
 ## ⚙️ Installation & Setup
 
-### Prerequisites
+Use Node **22.14.0** (also pinned in `.nvmrc`) and npm. The local stack uses Docker Engine with Docker Compose v2. Run these commands from the repository root.
 
-* Node.js (v18+)
-* npm
-* MongoDB (Local or Atlas)
-* Redis (Local or Cloud, e.g., Upstash)
-* External API Keys (Cloudinary, Razorpay, Google Gemini)
-
-### Clone Repository
-
-```bash
-git clone <repository-url>
-cd Doctor-Appointment-Project
+```sh
+node scripts/init-local.mjs
+docker compose up --build --wait
+docker compose exec api npm run seed:local
 ```
 
-### Install Dependencies
+Open the patient app at http://localhost:5173 and the doctor/admin dashboard at http://localhost:5174. The API readiness check is http://localhost:4000/health. Log in as `patient@example.test` or `doctor@example.test` using `DEMO_PASSWORD` from the generated root `.env`. Use the generated admin credentials for the admin dashboard. Seeding again preserves existing bookings and passwords.
 
-You need to install dependencies for all three parts of the application:
+Book a free slot from the patient app, then view it under doctor appointments in the staff dashboard. For an automated API check run `docker compose exec api node scripts/smoke-booking.js`. It prints the booking ID. After `docker compose down` and `docker compose up --wait`, pass that ID as the script's argument to verify the booking persisted.
 
-```bash
-# Install backend dependencies
-cd backend
-npm install
+MongoDB runs as a one-member replica set for transactions. Redis caches public directory data. Named volumes preserve data when the stack stops. To also start the MySQL service for P03, run `docker compose --profile mysql up -d --wait`. Published ports bind to the local machine. Use synthetic data and retain the generated credentials for the life of these volumes.
 
-# Install frontend dependencies
-cd ../frontend
-npm install
+### Native JavaScript development
 
-# Install admin dependencies
-cd ../admin
-npm install
-```
+Start local data services using `docker compose up -d --wait mongo redis`. Copy each package's `.env.example` to `.env`. For the API, fill the required credentials from the generated root `.env`. Keep the local MongoDB database name and replica-set connection options from the example. Install dependencies with `npm ci` separately in `backend/`, `frontend/` and `admin/`. Run `npm run seed:local` and `npm start` in the backend and `npm run dev` in each UI.
 
-### Environment Variables
+Booking works without external provider credentials. Enable Gemini, Cloudinary and Razorpay only when exercising those features. For Compose, supply private provider settings to the API through a local Compose override. Supply public Vite settings as frontend build arguments before building images. See [P02 API contracts](docs/openapi.yaml).
 
-Create a `.env` file in the `backend/` directory:
+## Testing
 
-```env
-MONGOOSE_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=your_admin_password
-
-# Cloudinary Integration
-CLOUDINARY_NAME=your_cloudinary_name
-CLOUDINARY_API_KEY=your_cloudinary_api_key
-CLOUDINARY_SECRET_KEY=your_cloudinary_secret_key
-
-# Payment Gateway
-RAZORPAY_KEY_ID=your_razorpay_key_id
-RAZORPAY_KEY_SECRET=your_razorpay_key_secret
-RAZORPAY_CURRENCY=INR
-
-# AI Integration (Google Gemini)
-CHATBOT_API_KEY=your_google_gemini_api_key
-
-# Redis
-REDIS_URL=your_redis_connection_string
-```
-
-Create a `.env` file in the `frontend/` directory:
-
-```env
-VITE_BACKEND_URL=http://localhost:4000
-```
-
-Create a `.env` file in the `admin/` directory:
-
-```env
-VITE_BACKEND_URL=http://localhost:4000
-```
-
-### Run the Project
-
-Open three separate terminals to start the servers concurrently:
-
-```bash
-# Terminal 1: Backend
-cd backend
-npm run server
-
-# Terminal 2: Frontend
-cd frontend
-npm run dev
-
-# Terminal 3: Admin Dashboard
-cd admin
-npm run dev
-```
-
----
-
-## 🧪 Testing
-
-> Automated tests are not currently included.
+Run `npm test` in `backend/`. Vitest starts disposable MongoDB and mocks provider calls. In each UI, run `npm run lint` and `npm run build`. GitHub Actions repeats clean installs, checks all three packages and tests the Compose booking flow and persistence across a restart.
 
 ---
 

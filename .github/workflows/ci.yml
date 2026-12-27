@@ -1,0 +1,49 @@
+name: Project checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [frontend, admin, backend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.package }}/package-lock.json
+      - run: npm ci
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: "1"
+      - if: matrix.package != 'backend'
+        run: npm run lint && npm run build
+      - if: matrix.package == 'backend'
+        run: npm test
+  compose:
+    needs: packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/init-local.mjs
+      - run: docker compose --profile mysql up --build --wait --wait-timeout 240
+      - name: Exercise booking and persistence
+        run: |
+          docker compose exec -T api npm run seed:local
+          docker compose exec -T api npm run seed:local
+          booking=$(docker compose exec -T api node scripts/smoke-booking.js)
+          docker compose down
+          docker compose up --wait --wait-timeout 180
+          docker compose exec -T api node scripts/smoke-booking.js "$booking"
+          curl --fail http://localhost:5173/doctors
+          curl --fail http://localhost:5174/doctor-dashboard
+      - if: always()
+        run: docker compose --profile mysql down --volumes

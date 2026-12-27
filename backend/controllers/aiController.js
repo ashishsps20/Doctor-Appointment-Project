@@ -1,6 +1,7 @@
 import { ai } from '../config/gemini.js';
 
 const predictSpecialist = async (req, res) => {
+    if (!ai) return res.status(503).json({ success: false, message: 'AI service is not configured' })
     try {
         const { symptoms } = req.body; // Frontend se aayi array: ["Fever", "Cough"]
 

@@ -21,7 +21,7 @@ const RealatedDoctors = ({speciality,docId}) => {
         <h1 className='text-3xl font-semibold text-[var(--app-ink)]'>Related Doctors</h1>
         <p className='sm:w-1/2 text-center text-sm text-[var(--app-ink)]'>Simply browse through our extensive list of trusted doctors.</p>
         <div className='w-full grid grid-cols-(--my-grid-column) gap-4 pt-5 gap-y-6 px-3 sm:px-0'>
-            {relDoc.slice(0,5).map((item,index)=>(
+            {relDoc.slice(0,5).map((item)=>(
                 <div onClick={()=>{ navigate(`/appointment/${formatDocNameForSlug(item.name)}`); scrollTo(0,0);}} className='group border border-[var(--app-ink)]/5 rounded-xl overflow-hidden cursor-pointer bg-[var(--app-surface)] shadow-sm hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-2 transition-all duration-500'>
                     <div className='bg-primary/5 group-hover:bg-primary/10 transition-colors duration-500'>
                         <img className='w-full object-cover group-hover:scale-105 transition-transform duration-500' src={item.image} alt=''/>

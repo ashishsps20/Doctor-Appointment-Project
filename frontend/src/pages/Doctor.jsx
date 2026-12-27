@@ -50,7 +50,7 @@ const Doctor = () => {
         </div>
         <div className='w-full grid grid-cols-(--my-grid-column) gap-4 gap-y-6'>
           {
-            filterDoc.map((item, index) => (
+            filterDoc.map((item) => (
               <div onClick={() => navigate(`/appointment/${formatDocNameForSlug(item.name)}`)} className='group border border-[var(--app-ink)]/5 rounded-xl overflow-hidden cursor-pointer bg-[var(--app-surface)] shadow-sm hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-2 transition-all duration-500'>
                 <div className='bg-primary/5 group-hover:bg-primary/10 transition-colors duration-500'>
                     <img className='w-full object-cover group-hover:scale-105 transition-transform duration-500' src={item.image} alt='' />
